@@ -64,6 +64,11 @@
 - `find_package(<TênThưViện> [phiên_bản] [EXACT] [REQUIRED] [COMPONENTS comp1 comp2...])`
 - nó tìm thư viện theo cơ chế: tìm file `Find<Package>.cmake` do cmake viết sẵn hoặc `<Package>Config.cmake` của các thư viện thứ 3 cài vào hệ thống
     + tuy nhiên không phải library nào cũng có sẵn file `.cmake`
+- Cách khác, dùng 
+    ```c
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(...)
+    ```
 
 # 10. cờ biên dịch & Build Type
 - Compiler flags: hiện các cảnh báo khi build code

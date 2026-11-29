@@ -64,3 +64,9 @@
 - `systemctl list-units --type=target`: liệt kê các target có trong hệ thống
 - `systemctl isolate name.target`: chuyển trạng thái của linux về target mình muốn, nó sẽ dừng tất cả service khác không liên quan. Ví dụ như `systemctl isolate rescue.target` sẽ đưa hệ thống về trạng thái cứu hộ. Lệnh này ít khi dùng
 - `systemctl get-default`: check xem hệ thống đang ở target nào
+
+# systemd dependencies $ ordering
+- `Wants`, `WantedBy`: active service với target này cùng nhau, nếu không thì không sao
+- `Requires`, `RequiredBy`: service phải được active cùng nhau, nếu không sẽ lỗi
+- `Before`, `After`: thứ tự trước sau cho các service, thường là tùy chọn khi dùng `Wants`, `WantedBy`,`Requires`, `RequiredBy`  nếu muốn rõ ràng thứ tự khởi động của các service
+- Ngoài ra còn có: `Requisite`, `BindsTo`, `PartOf`, `Conflicts`
