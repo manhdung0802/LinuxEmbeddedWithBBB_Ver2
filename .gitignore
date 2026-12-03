@@ -29,4 +29,4 @@ lichee
 
 # more_knowledge build directories
 more_knowledge/**/build/
-
+bootlin/debugging/debugging-beagleplay-labs
