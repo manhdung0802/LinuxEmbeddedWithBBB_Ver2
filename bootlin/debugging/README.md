@@ -109,3 +109,53 @@
 - Kernel đảm bảo việc lưu các thanh ghi, chuyển đổi sang kernel stack. Kernel sẽ không dùng user stack vì lý do bảo mật
 
 ## Exceptions
+- 2 loại:
+    + exceptions bất đồng bộ: khi 1 lỗi xuất hiện trong khi đang xử lý hoặc khi nhận 1 ngắt
+    + exceptions đồng bộ: khi xử lý 1 vài dòng lệnh đặc biệt (breakpoint, syscall, ...)
+
+## Interrupts
+- là tín hiệu bất đồng bộ được tạo ra bởi ngoại vi phần cứng
+- khi nhận 1 ngắt, CPU sẽ đổi mode thực thi bằng cách nhảy tới 1 vector đặc biệt và chuyển qua kernel mode để xử lý ngắt
+- khi CPU có nhiều core, ngắt thường chuyển tới 1 nhân duy nhất, điều này được gọi là IRQ affinity, nó cho phép điều khiển khối lượng IRQ trên mỗi CPU
+
+## Interrupt context
+- khi xử lý ngắt, kernel thực thi 1 context gọi là interrupt context
+- context này không thể truy cập bằng userspace
+- ![alt text](images/image-4.png)
+
+## System calls
+- cho phép userspace gửi yêu cầu tới kernel 
+- kernel export các hàm syscall tới userspace qua thư viện `unistd.h`
+- mỗi system call được gắn 1 số chỉ định, kernel sẽ kiểm tra số đó với bảng pointer tới các hàm 
+
+## Kernel execution contexts
+- kernel thực thi code trong nhiều context dựa vào sự kiện mà nó xử lý (ngắt, task, ...)
+- kthreads - kernel threads: là 1 loại struct task_struct mà có mm = NULL, không có bất kỳ tài nguyên user nào được gắn vào
+- mọi kernel thread này đều được clone từ process `kthreadd` và có thể được tạo bằng `kthread_create()`
+- Kernel thread được lập lịch và cho phép sleep như các process trong process context
+- kernel thread được đặt trong dấu [name_kthread] khi gõ lệnh ps
+- ![alt text](images/image-5.png)
+
+## Workqueues
+- cho phép lập lịch các công việc mà sẽ được xử lý trong tương lai
+- nó thực hiện các công việc trong kernel thread, cho phép sleep và ngắt có thể tới được khi đang xử lý
+
+## Softirq
+- xử lý các tác vụ sau khi ngắt phần cứng kết thúc, cần độ trễ thấp
+- nó thực thi trong software interrupt context
+- softirq sẽ thực hiện trong bottom-half và không được phép sleep
+
+## Interrupts & Softirqs
+- ![alt text](images/image-6.png)
+
+## Threaded interrupts
+- là cơ chế cho phép xử lý ngắt bằng cách dùng 1 hard IRQ handler và 1 threaded IRQ handler, tạo bằng cách `request_threaded_irq()`, nó chạy ở kthread riêng của từng IRQ
+- 1 threaded IRQ cho phép thực thi các tác vụ có khả năng sleep trong trong kthread
+- kthread được đặt tên là `irq/<irq>-<name>` trong lệnh ps
+
+## Allocations and context
+- cấp phát bộ nhớ trong kernel dùng `kmalloc` hoặc `kzalloc` với tham số `gfp_mask`
+    + `GFP_KERNEL`: cấp phát thường, có thể sleep trong khi cấp phát, không thể dùng trong interrupt context
+    + `GFP_ATOMIC`: cấp phát atomic, không được sleep trong khi cấp phát data
+
+# Linux Common Analysis & Observability Tools
