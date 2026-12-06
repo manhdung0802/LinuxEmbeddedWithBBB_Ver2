@@ -130,10 +130,10 @@
 
 ## Kernel execution contexts
 - kernel thực thi code trong nhiều context dựa vào sự kiện mà nó xử lý (ngắt, task, ...)
-- kthreads - kernel threads: là 1 loại struct task_struct mà có mm = NULL, không có bất kỳ tài nguyên user nào được gắn vào
+- kthreads - kernel threads: là 1 loại struct `task_struct` mà có `mm = NULL`, không có bất kỳ tài nguyên user nào được gắn vào
 - mọi kernel thread này đều được clone từ process `kthreadd` và có thể được tạo bằng `kthread_create()`
 - Kernel thread được lập lịch và cho phép sleep như các process trong process context
-- kernel thread được đặt trong dấu [name_kthread] khi gõ lệnh ps
+- kernel thread được đặt trong dấu `[name_kthread]` khi gõ lệnh `ps`
 - ![alt text](images/image-5.png)
 
 ## Workqueues
@@ -151,7 +151,7 @@
 ## Threaded interrupts
 - là cơ chế cho phép xử lý ngắt bằng cách dùng 1 hard IRQ handler và 1 threaded IRQ handler, tạo bằng cách `request_threaded_irq()`, nó chạy ở kthread riêng của từng IRQ
 - 1 threaded IRQ cho phép thực thi các tác vụ có khả năng sleep trong trong kthread
-- kthread được đặt tên là `irq/<irq>-<name>` trong lệnh ps
+- kthread được đặt tên là `irq/<irq>-<name>` trong lệnh `ps`
 
 ## Allocations and context
 - cấp phát bộ nhớ trong kernel dùng `kmalloc` hoặc `kzalloc` với tham số `gfp_mask`
@@ -159,3 +159,70 @@
     + `GFP_ATOMIC`: cấp phát atomic, không được sleep trong khi cấp phát data
 
 # Linux Common Analysis & Observability Tools
+## Pseudo filesystems
+- `procfs` - mount vào `/proc`: chứa thông tin về các process và thông tin hệ thống
+    + `/proc/cpuinfo`: thông tin CPU
+    + `/proc/meminfo`: thông tin memory
+    + `/proc/sys`: tham số hệ thống để tùy chỉnh
+    + `/proc/interrupts`: ngắt trên mỗi CPU, `/proc/irq` chứa thông tin mỗi đường ngắt
+        - `/proc/<pid>/status`
+        - `/proc/<pid>/maps`
+        - `/proc/<pid>/fd`
+        - `/proc/<pid>/task`
+- `sysfs` - mount vào `/sys`: thông tin về phần cứng, device, quan hệ device và driver, các subsystem
+    + `/sys/bus`: chứa thông tin device, drivers mỗi bus
+    + `/sys/class`: chứa các device đã đăng kí bởi driver
+    + `/sys/kernel`: chứa file để debug kernel
+- `debugfs` - mount vào `/sys/kernel/debug`: `mount -t debugfs none /sys/kernel/debug`
+    + là filesystem trên RAM chứa thông tin debug
+    + các subsystems (`clk`, `block`, `dma`, `gpio`, ...) đẩy thông tin debug vào đây
+    + `/sys/kernel/debug/dynamic_debug`: cho phép bật tắt log trong khi đang chạy mà không cần biên dịch lại
+    + `/sys/kernel/debug/clk/clk_summary`: xem cấu trúc, trạng thái, tần số của các bộ clock
+
+## ELF file analysis
+- Executable and Linkable Format
+- ![alt text](images/image-7.png)
+- là file bắt đầu với header mà header đó chứa cấu trúc binary của file, các ví dụ của nó là `.o`, `.so`, `.dll`, `.ko`, ...
+- nó là tập hợp các phần chứa dữ liệu:
+    + `.text`: chứa code
+    + `.data`: chứa data
+    + `.rodata`: chứa read-only data
+    + `.debug_info`: chứa thông tin debug
+- các section là thành phần của 1 segment mà có thể được nạp vào bộ nhớ
+- `binutils` for ELF analysis
+    + là công cụ để thao tác với file binary, gồm lệnh `ld`, `as`, và các tool khác
+    + `readelf`: hiển thị thông tin về ELF file
+    + `objdump`: hiển thị thông tin và dịch ngược ELF file
+    + `objcopy`: convert ELF file hoặc giải nén các phần của nó
+    + `nm`: hiển thị danh sách ký hiệu được nhúng vào ELF file
+    + `addr2line`: tìm dòng code từ 1 địa chỉ, sử dụng ELF file với thông tin debug
+    + ví dụ:
+        - ![alt text](images/image-8.png)
+        - ![alt text](images/image-9.png)
+    + `ldd`: hiển thị shared lib mà file ELF dùng, nó liệt kê tất cả thư viện được dùng tại thời điểm link
+        - ![alt text](images/image-10.png)
+## Monitoring tools
+- linux có nhiều công cụ để theo dõi các thông tin hệ thống như: `ps`, `top`, `htop`, `free`, `vmstat`
+- các tool này đều dựa vào thông tin trong `sysfs` và `procfs` filesystem để lấy thông tin và hiển thị dễ nhìn
+
+## Processes and CPU monitoring tools
+- `ps`
+- `top`, `htop`
+- `mpstat`: hữu ích khi muốn theo dõi sự phân bố không đều workload của CPU, ngắt IRQ chưa tối ưu
+
+## Memory monitoring tools
+- `free`: check bộ nhớ RAM
+- `vmstat`: hiển thị thông tin về virtual memory usage, nó xem 1 kernel block là 1024 bytes
+- `pmap`: hiển thị memory map mà process đó đang chiếm giữ 1 cách dễ nhìn hơn đọc từ `/proc/<pid>/maps`
+    + `0047f000 28K r-x-- login.shadow`
+    + start addr |   size | permissions   | tên ánh xạ của vùng nhớ
+
+## I/O monitoring tools
+- `iostat`: hiển thị thông tin về i/o trên mỗi device trong hê thống, có thể check được device đang quá tải lưu lượng i/o hay không
+- `iotop`: theo dõi lưu lượng i/o real-time của từng process, thread đang chạy
+
+## Networking observability tools
+- `ss`: hiển thị status của network socket, nó thấy thông tin từ `/proc/net`
+- `iftop`: hiển thị bandwidth usage
+- `tcpdump`: liên quan về network traffic
+- `wireshark`: tương tự `tcpdump` nhưng có GUI
